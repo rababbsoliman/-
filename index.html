@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة اختيار من متعدد - تبسيط العبارات الجبرية</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: white;
+            text-align: center;
+            padding: 20px;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .container {
+            background-color: rgba(0, 0, 0, 0.7);
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 800px;
+            width: 90%;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        h1 {
+            margin-top: 0;
+            color: #FFD700;
+            text-shadow: 0 0 10px #FFD700;
+        }
+        #question-container {
+            margin: 20px 0;
+        }
+        #question {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #4df0ff;
+        }
+        .options {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        @media (max-width: 600px) {
+            .options {
+                grid-template-columns: 1fr;
+            }
+        }
+        .option {
+            background-color: #333;
+            border: 2px solid #555;
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1.1rem;
+        }
+        .option:hover {
+            background-color: #444;
+            border-color: #4df0ff;
+        }
+        .correct {
+            background-color: #28a745 !important;
+            border-color: #28a745 !important;
+            color: white;
+            animation: pulse 0.5s;
+        }
+        .incorrect {
+            background-color: #dc3545 !important;
+            border-color: #dc3545 !important;
+            color: white;
+            animation: shake 0.5s;
+        }
+        #feedback {
+            min-height: 60px;
+            font-size: 1.5rem;
+            margin: 20px 0;
+            padding: 10px;
+            border-radius: 10px;
+            transition: all 0.3s;
+        }
+        .feedback-correct {
+            color: #28a745;
+            text-shadow: 0 0 5px #28a745;
+        }
+        .feedback-incorrect {
+            color: #dc3545;
+            text-shadow: 0 0 5px #dc3545;
+        }
+        #next-btn {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            margin-top: 20px;
+        }
+        #next-btn:hover {
+            background-color: #0056b3;
+        }
+        #score {
+            font-size: 1.5rem;
+            margin-top: 20px;
+            color: #FFD700;
+        }
+        #stars-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+        .star {
+            position: absolute;
+            background-color: gold;
+            clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+            animation: float 1s ease-out;
+        }
+        @keyframes float {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-100px) scale(0); opacity: 0; }
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>لعبة اختيار من متعدد - تبسيط العبارات الجبرية</h1>
+        <div id="question-container">
+            <div id="question">السؤال يظهر هنا</div>
+            <div class="options" id="options-container">
+                <!-- الخيارات تظهر هنا -->
+            </div>
+        </div>
+        <div id="feedback"></div>
+        <button id="next-btn" class="hidden">التالي</button>
+        <div id="score">النقاط: 0 / 5</div>
+    </div>
+    <div id="stars-container"></div>
+
+    <script>
+        // الأسئلة والخيارات والإجابات الصحيحة
+        const questions = [
+            {
+                question: "1. في العبارة \(5n - 2n - 3 + n\)، ما هي الحدود المشابهة؟",
+                options: ["\(5n, -2n, n\)", "\(5n, -2n, -3, n\)", "\(-3\) فقط", "لا توجد حدود مشابهة"],
+                correct: 0  // الفهرس 0 هو الخيار الأول
+            },
+            {
+                question: "2. ما هو أبسط صورة للعبارة \(10p + 7 + 6p + 4p - 7 + 6p + 10\)؟",
+                options: ["\(26p + 10\)", "\(26p + 20\)", "\(26p + 17\)", "\(26p\)"],
+                correct: 0
+            },
+            {
+                question: "3. إذا كان \(g\) سعر لعبة، وضريبة المبيعات 7%، فأي تعبير يمثل التكلفة الإجمالية؟",
+                options: ["\(g + 0.07g\)", "\(g + 0.7g\)", "\(0.07g\)", "\(g - 0.07g\)"],
+                correct: 0
+            },
+            {
+                question: "4. إذا كان سعر اللعبة الأصلي AED 52، فما التكلفة الإجمالية شاملة ضريبة 7%؟",
+                options: ["AED 55.64", "AED 56.00", "AED 54.00", "AED 59.64"],
+                correct: 0  // 52 + 0.07*52 = 52 + 3.64 = 55.64
+            },
+            {
+                question: "5. ما المعامل في الحد \( -3n^2 \)؟",
+                options: ["\(-3\)", "\(3\)", "\(n^2\)", "\(-3n^2\)"],
+                correct: 0
+            }
+        ];
+
+        // عناصر DOM
+        const questionElement = document.getElementById('question');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackElement = document.getElementById('feedback');
+        const nextButton = document.getElementById('next-btn');
+        const scoreElement = document.getElementById('score');
+        const starsContainer = document.getElementById('stars-container');
+
+        // متغيرات اللعبة
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answered = false;
+
+        // تهيئة اللعبة
+        function initGame() {
+            currentQuestionIndex = 0;
+            score = 0;
+            scoreElement.textContent = `النقاط: ${score} / ${questions.length}`;
+            loadQuestion(currentQuestionIndex);
+        }
+
+        // تحميل السؤال
+        function loadQuestion(index) {
+            answered = false;
+            const question = questions[index];
+            questionElement.innerHTML = question.question;
+            optionsContainer.innerHTML = '';
+            feedbackElement.textContent = '';
+            feedbackElement.className = '';
+            nextButton.classList.add('hidden');
+
+            // إنشاء الخيارات
+            question.options.forEach((option, i) => {
+                const button = document.createElement('div');
+                button.className = 'option';
+                button.innerHTML = option;
+                button.addEventListener('click', () => selectOption(i));
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        // عند اختيار خيار
+        function selectOption(selectedIndex) {
+            if (answered) return;
+            answered = true;
+            const question = questions[currentQuestionIndex];
+            const options = document.querySelectorAll('.option');
+
+            // التحقق من الإجابة
+            if (selectedIndex === question.correct) {
+                // الإجابة الصحيحة
+                options[selectedIndex].classList.add('correct');
+                feedbackElement.textContent = 'أحسنت!';
+                feedbackElement.classList.add('feedback-correct');
+                score++;
+                scoreElement.textContent = `النقاط: ${score} / ${questions.length}`;
+                createStars();
+            } else {
+                // الإجابة الخاطئة
+                options[selectedIndex].classList.add('incorrect');
+                // عرض الإجابة الصحيحة أيضًا
+                options[question.correct].classList.add('correct');
+                feedbackElement.textContent = 'لا بأس، حاول مرة أخرى!';
+                feedbackElement.classList.add('feedback-incorrect');
+                playErrorSound();
+            }
+
+            // إظهار زر التالي
+            nextButton.classList.remove('hidden');
+        }
+
+        // إنشاء نجوم مؤثرات
+        function createStars() {
+            const colors = ['#FFD700', '#FFA500', '#FF6347', '#00FF00', '#00BFFF'];
+            for (let i = 0; i < 20; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.width = `${Math.random() * 20 + 10}px`;
+                star.style.height = star.style.width;
+                star.style.left = `${Math.random() * 100}vw`;
+                star.style.top = `${Math.random() * 100}vh`;
+                star.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                starsContainer.appendChild(star);
+                // إزالة النجم بعد انتهاء الرسوم المتحركة
+                setTimeout(() => {
+                    star.remove();
+                }, 1000);
+            }
+        }
+
+        // تشغيل صوت إنذار للإجابة الخاطئة
+        function playErrorSound() {
+            // نستخدم AudioContext لتوليد صوت إنذار بسيط
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.frequency.setValueAtTime(200, audioContext.currentTime);
+            oscillator.frequency.setValueAtTime(100, audioContext.currentTime + 0.1);
+            gainNode.gain.setValueAtTime(0.5, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.5);
+        }
+
+        // الانتقال إلى السؤال التالي
+        nextButton.addEventListener('click', () => {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                loadQuestion(currentQuestionIndex);
+            } else {
+                // نهاية اللعبة
+                showResults();
+            }
+        });
+
+        // عرض النتائج النهائية
+        function showResults() {
+            questionElement.textContent = `لقد أنهيت اللعبة! نقاطك: ${score} من ${questions.length}`;
+            optionsContainer.innerHTML = '';
+            feedbackElement.textContent = '';
+            nextButton.classList.add('hidden');
+            if (score === questions.length) {
+                scoreElement.textContent = 'ممتاز! لقد أجبت على جميع الأسئلة بشكل صحيح!';
+                // إظهار نجوم إضافية
+                for (let i = 0; i < 50; i++) {
+                    setTimeout(() => createStars(), i * 50);
+                }
+            } else if (score >= questions.length * 0.6) {
+                scoreElement.textContent = 'جيد جداً! يمكنك المراجعة وتحسين النتيجة.';
+            } else {
+                scoreElement.textContent = 'حاول مرة أخرى لتحسين نتيجتك.';
+            }
+        }
+
+        // بدء اللعبة
+        initGame();
+    </script>
+</body>
+</html>
